@@ -1,7 +1,17 @@
 from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel, EmailStr
+from typing import Generic, TypeVar
 
 app = FastAPI()
+
+
+T = TypeVar("T")
+
+class ApiResponse(BaseModel, Generic[T]):
+    status: str = "success"
+    message: str
+    data: T
+
 
 
 class Address(BaseModel):
@@ -50,9 +60,24 @@ async def create_user(user: User):
     return {"User_created": user}
 
 
-@app.get("/users/{user_id}", response_model=UserResponse, status_code=status.HTTP_200_OK)
+# @app.get("/users/{user_id}", response_model=UserResponse, status_code=status.HTTP_200_OK)
+# async def get_user(user_id: int):
+#     user = next((user for user in sample_users if user.id == user_id), None)
+#     if user is None:
+#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+#     return {
+#         "status": "success",
+#         "message": "User retrieved successfully",
+#         "data": user
+#     }
+
+
+@app.get("/users/{user_id}", response_model=ApiResponse[UserResponse], status_code=status.HTTP_200_OK)
 async def get_user(user_id: int):
     user = next((user for user in sample_users if user.id == user_id), None)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-    return user
+    return {
+        "message": "User retrieved successfully",
+        "data": user
+    }
