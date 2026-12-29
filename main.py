@@ -1,5 +1,5 @@
-from fastapi import FastAPI
-from pydantic import BaseModel
+from fastapi import FastAPI, HTTPException, status
+from pydantic import BaseModel, EmailStr
 
 app = FastAPI()
 
@@ -9,14 +9,26 @@ class Address(BaseModel):
     city: str
     state: str
     zip_code: str
-    
+
 class User(BaseModel):
+    id: int | None = None
     name: str
     age: int
     is_active: bool
-    email: str
+    email: EmailStr
     address: Address
 
+
+sample_users = [
+    User(id=1, name="John Doe", age=30, is_active=True, email="john@example.com", address=Address(street="123 Main St", city="Anytown", state="CA", zip_code="12345")),
+    User(id=2, name="Jane Smith", age=25, is_active=False, email="jane@example.com", address=Address(street="456 Oak Ave", city="Somewhere", state="NY", zip_code="67890"))
+]
+
+class UserResponse(BaseModel):
+    id: int
+    name: str
+    age: int
+   
 
 
 @app.get("/")
@@ -33,6 +45,14 @@ async def read_items(limit: int = 10, offset: int = 0):
 async def read_item(item_id: int, q: str = None):
     return {"item_id": item_id, "q": q}
 
-@app.post("/users")
+@app.post("/users", status_code=status.HTTP_201_CREATED)
 async def create_user(user: User):
     return {"User_created": user}
+
+
+@app.get("/users/{user_id}", response_model=UserResponse, status_code=status.HTTP_200_OK)
+async def get_user(user_id: int):
+    user = next((user for user in sample_users if user.id == user_id), None)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    return user
