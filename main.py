@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, status, Depends, Header
 from pydantic import BaseModel, EmailStr
 from typing import Generic, TypeVar
 
@@ -80,4 +80,33 @@ async def get_user(user_id: int):
     return {
         "message": "User retrieved successfully",
         "data": user
+    }
+
+def common_logic():
+    # This function can contain common logic that you want to reuse across multiple endpoints
+    return "This is some common logic"
+
+# Dependency injection example
+@app.get("/dependencies")
+async def read_current_user(data = Depends(common_logic)):
+    return {
+        "message": "Current user retrieved successfully",
+        "data": data
+    }  
+
+
+# here alias is used to specify the name of the header parameter that should be used to extract the token value from the request headers. 
+# If key is the same as the perameter name we do not need to use alias
+def verify_token(token: str = Header(None, alias="authorization")):
+    print(token)
+    if token != "mysecrettoken":
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+    return {
+        "user": "authenticated_user"
+    }
+
+@app.get("/profile")
+def get_user_profile(user = Depends(verify_token)):
+    return {
+        "name": "Hariom"
     }
